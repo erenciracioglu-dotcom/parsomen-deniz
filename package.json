@@ -1,0 +1,13 @@
+{
+  "name": "parsomen-deniz",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A living manuscript you can sail into: the 1513 Piri Reis map in Three.js",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": {
+    "@fontsource/amiri": "^6.0.0",
+    "@fontsource/cormorant": "^6.0.1",
+    "esbuild": "^0.28.2",
+    "three": "0.188.0"
+  }
+}
