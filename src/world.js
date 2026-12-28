@@ -102,10 +102,24 @@ export function world(X){const{U,mat,add,rnd,st,ships,cards,land,inside,waveJS,b
     if(live&&W.v>1.1&&R()<dt*(8+26*W.boost)){const f=[Math.cos(P.yaw),S1(P.yaw)],s=R()<.5?-1:1;drop(P.x+f[0]*.85-f[1]*s*.12,P.y+.02,P.z+f[1]*.85+f[0]*s*.12,f[0]*W.v*.7-f[1]*s*.7,.7+R()*1.1,f[1]*W.v*.7+f[0]*s*.7,.010+.022*R(),R()<.55?4:3)}
     U.uFurlP.value+=(((st.t<.9||W.travel)?1:.12+.88*W.sail)-U.uFurlP.value)*dt*1.6;U.uFillP.value+=(W.sail*wf*(1+.5*W.boost)-U.uFillP.value)*dt*1.5}
   // ---------------- duraklar arası: haritaya yüksel, mürekkep yolu çizerek kay, yeniden in
-  W.go=(n,fast)=>{const s=STOPS[n];if(!s)return;if(st.t<.3&&!W.travel){}W.travel={n,t:0,x:P.x,z:P.z,yaw:P.yaw,d:Math.hypot(s.p[0]-P.x,s.p[1]-P.z),from:st.t};W.v=0;W.az0=W.az;st.taz=st.tpt=0;st.tpan.set(0,0);W.sinceInput=0;SND.pen()};
-  function travel(dt){const T0=W.travel;if(!T0)return;const s=STOPS[T0.n];T0.t+=dt;const near=T0.d<1.2;const A=near?0:T0.from>.5?2.6:.4,D=near?.6:2.6+T0.d*.045;if(T0.t<A)st.tt=near?1:.30;const u=sst(A*.75,A*.75+D,T0.t);const bow=S1(u*Math.PI)*Math.min(5,T0.d*.16),nx=-(s.p[1]-T0.z)/(T0.d||1),nz=(s.p[0]-T0.x)/(T0.d||1);const ox=P.x,oz=P.z;P.x=T0.x+(s.p[0]-T0.x)*u+nx*bow;P.z=T0.z+(s.p[1]-T0.z)*u+nz*bow;let dy=s.yaw-T0.yaw;dy=Math.atan2(S1(dy),Math.cos(dy));P.yaw=T0.yaw+dy*u;
+  W.go=(n,fast)=>{const s=STOPS[n];if(!s)return;if(st.t<.3&&!W.travel){}const path=route(P.x,P.z,s.p[0],s.p[1]);W.travel={n,t:0,path,yaw:P.yaw,d:path[path.length-1][2],from:st.t};W.v=0;W.az0=W.az;st.taz=st.tpt=0;st.tpan.set(0,0);W.sinceInput=0;SND.pen()};
+  function travel(dt){const T0=W.travel;if(!T0)return;const s=STOPS[T0.n];T0.t+=dt;const near=T0.d<1.2;const A=near?0:T0.from>.5?2.6:.4,D=near?.6:2.6+T0.d*.045;if(T0.t<A)st.tt=near?1:.30;const u=sst(A*.75,A*.75+D,T0.t);const ox=P.x,oz=P.z;
+    const L=T0.path,q=u*T0.d;let i=T0.i||0;while(i<L.length-2&&L[i+1][2]<q)i++;T0.i=i;const a=L[i],b=L[i+1],f=Math.min(1,Math.max(0,(q-a[2])/((b[2]-a[2])||1)));P.x=a[0]+(b[0]-a[0])*f;P.z=a[1]+(b[1]-a[1])*f;
+    if(!near&&u>.01&&u<.97){const c=L[Math.min(L.length-1,i+6)],e=c[0]-a[0];if(Math.abs(e)>.45*Math.hypot(e,c[1]-a[1])+.05)P.dirT=Math.sign(e)}
+    let dy=s.yaw-T0.yaw;dy=Math.atan2(S1(dy),Math.cos(dy));P.yaw=T0.yaw+dy*u;
     let da=s.az-W.az0;da=((da+540)%360)-180;W.az=W.az0+da*u;const mv=Math.hypot(P.x-ox,P.z-oz);T0.w=(T0.w||0)+mv;while(T0.w>.12){T0.w-=.12;T0.q=(T0.q||0)+1;if(T0.q%7<5)stamp(P.x,P.z,.11,[.55,.9,.85])}
     if(T0.t>A*.75+D){st.tt=1;if(st.t>.97){W.travel=null;W.wind=s.yaw+.4}}}
+  // ---------------- deniz rotası: kıyıya sokulmadan en kısa yol (A*), sonra elle çizilmiş gibi yumuşatılır
+  const GX=126,GZ=182,GS=.5,X0=-32,Z0=-45.5,clr=(x,z)=>Math.min(-land(x,z),inside(x,z)-1.6);W.clr=clr;let CL=null;
+  const route=(x0,z0,x1,z1)=>{if(!CL){CL=new Float32Array(GX*GZ);for(let j=0;j<GZ;j++)for(let i=0;i<GX;i++)CL[j*GX+i]=clr(X0+i*GS,Z0+j*GS)}
+    for(const lim of[1.05,.8,.55]){const snap=(x,z)=>{let b=-1,m=1e9;for(let k=0;k<CL.length;k++)if(CL[k]>=lim){const d=(X0+k%GX*GS-x)**2+(Z0+Math.floor(k/GX)*GS-z)**2;if(d<m){m=d;b=k}}return b};const a=snap(x0,z0),b=snap(x1,z1);if(a<0||b<0)continue;
+      const g=new Float32Array(CL.length).fill(1e9),from=new Int32Array(CL.length).fill(-1),done=new Uint8Array(CL.length),bx=b%GX,bz=Math.floor(b/GX),H=k=>Math.hypot(k%GX-bx,Math.floor(k/GX)-bz);
+      const hp=[];const push=(f,k)=>{let i=hp.length;hp.push([f,k]);while(i){const p=(i-1)>>1;if(hp[p][0]<=hp[i][0])break;[hp[p],hp[i]]=[hp[i],hp[p]];i=p}},pop=()=>{const r=hp[0],l=hp.pop();if(hp.length){hp[0]=l;let i=0;for(;;){let c=2*i+1;if(c>=hp.length)break;if(c+1<hp.length&&hp[c+1][0]<hp[c][0])c++;if(hp[i][0]<=hp[c][0])break;[hp[c],hp[i]]=[hp[i],hp[c]];i=c}}return r};
+      g[a]=0;push(H(a),a);while(hp.length){const k=pop()[1];if(done[k])continue;done[k]=1;if(k===b)break;const i=k%GX,j=Math.floor(k/GX);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){if(!u&&!v)continue;const x=i+u,z=j+v;if(x<0||z<0||x>=GX||z>=GZ)continue;const n=z*GX+x;if(done[n]||CL[n]<lim)continue;const c=g[k]+Math.hypot(u,v)*(1+.9*Math.max(0,2-CL[n]));if(c<g[n]){g[n]=c;from[n]=k;push(c+H(n),n)}}}
+      if(from[b]<0&&a!==b)continue;let R=[];for(let k=b;k>=0;k=from[k])R.push([X0+k%GX*GS,Z0+Math.floor(k/GX)*GS]);R.reverse();R=[[x0,z0],...R,[x1,z1]];
+      for(let t=0;t<90;t++)for(let i=1;i<R.length-1;i++){const p=R[i],nx=(R[i-1][0]+R[i+1][0])/2,nz=(R[i-1][1]+R[i+1][1])/2,c=clr(nx,nz);if(c>=lim||c>=clr(p[0],p[1]))R[i]=[nx,nz]}
+      let l=0;return R.map((p,i)=>{if(i)l+=Math.hypot(p[0]-R[i-1][0],p[1]-R[i-1][1]);return[p[0],p[1],l]})}
+    return[[x0,z0,0],[x1,z1,Math.hypot(x1-x0,z1-z0)]]};W.route=route;
   // ---------------- Seyret: ~3 dakika
   W.startTour=()=>{W.tour={t:0,i:-1};st.tt=0;st.taz=st.tpt=0;st.tpan.set(0,0);W.travel=null};W.stopTour=()=>{W.tour=null;W.auto=null;X.ui?.()};
   const TS=[[0,'z'],[7,'d'],[24,'s'],[33,3],[58,4],[83,2],[111,1],[133,6],[153,5],[185,'e'],[195,'x']];
